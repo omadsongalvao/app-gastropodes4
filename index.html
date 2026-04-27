@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gastrópodes Manguezal</title>
+
+<link rel="manifest" href="manifest.json">
+
+<style>
+body { font-family: Arial; padding: 15px; background: #eef2f3; }
+.box { background: white; padding: 15px; margin-bottom: 10px; border-radius: 10px; }
+button { padding: 10px; background: green; color: white; border: none; margin-top:5px; }
+input, select { margin-top:5px; margin-bottom:10px; width:100%; padding:5px; }
+.hidden { display:none; }
+</style>
+</head>
+
+<body>
+
+<h2>🐌 Coleta de Gastrópodes</h2>
+
+<div class="box">
+<h3>🌳 Mangue</h3>
+<div id="arvores">
+<label><input type="checkbox" value="Rm"> Rm</label><br>
+<label><input type="checkbox" value="Rr"> Rr</label><br>
+<label><input type="checkbox" value="Rh"> Rh</label><br>
+<label><input type="checkbox" value="Ag"> Ag</label><br>
+<label><input type="checkbox" value="As"> As</label><br>
+<label><input type="checkbox" value="Lr"> Lr</label><br>
+<label><input type="checkbox" value="Ce"> Ce</label><br>
+<label><input type="checkbox" value="Outra"> Outra</label>
+</div>
+</div>
+
+<div class="box">
+<h3>🐌 Gastrópodes</h3>
+<div id="gastro">
+<label><input type="checkbox" value="Melampus coffeus"> Melampus coffeus</label><br>
+<label><input type="checkbox" value="Littoraria angulifera"> Littoraria angulifera</label><br>
+<label><input type="checkbox" value="Littoraria flava"> Littoraria flava</label><br>
+<label><input type="checkbox" value="Lesma sp1"> Lesma sp1</label><br>
+<label><input type="checkbox" value="Lesma sp2"> Lesma sp2</label><br>
+<label><input type="checkbox" value="Outra"> Outra</label>
+</div>
+</div>
+
+<div class="box">
+<h3>🌿 Compartimento da Floresta</h3>
+<div id="compartimento" onchange="verificarAlturaGastro()">
+<label><input type="checkbox" value="Solo"> Solo</label><br>
+<label><input type="checkbox" value="Raiz"> Raiz</label><br>
+<label><input type="checkbox" value="Tronco"> Tronco</label><br>
+<label><input type="checkbox" value="Folha"> Folha</label><br>
+<label><input type="checkbox" value="Pneumatoforos"> Pneumatóforos</label><br>
+<label><input type="checkbox" value="Outro"> Outro</label>
+</div>
+
+<!-- NOVO CAMPO DINÂMICO -->
+<div id="alturaGastroBox" class="hidden">
+<label>Altura do gastrópode no compartimento (m)</label>
+<input type="number" id="alturaGastro">
+</div>
+
+</div>
+
+<div class="box">
+<h3>📏 Tamanho</h3>
+<select id="tamanho">
+<option>Grande</option>
+<option>Pequeno</option>
+</select>
+
+<h3>🔢 Quantidade</h3>
+<input type="number" id="quantidade">
+</div>
+
+<div class="box">
+<h3>🌳 Estrutura da Árvore</h3>
+
+<label>CAP (cm)</label>
+<input type="number" id="cap">
+
+<label>Altura (m)</label>
+<input type="number" id="altura">
+</div>
+
+<div class="box">
+<h3>🌊 Salinidade</h3>
+<input type="number" id="salinidade">
+</div>
+
+<div class="box">
+<h3>📍 GPS</h3>
+<p id="gps">---</p>
+<button onclick="gps()">Capturar</button>
+</div>
+
+<button onclick="salvar()">💾 Salvar</button>
+<button onclick="baixar()">📥 Baixar CSV</button>
+
+<script>
+let lat="", lon="";
+
+function gps(){
+ navigator.geolocation.getCurrentPosition(p=>{
+  lat=p.coords.latitude;
+  lon=p.coords.longitude;
+  document.getElementById("gps").innerText = lat + ", " + lon;
+ });
+}
+
+function getValues(id){
+ return [...document.querySelectorAll("#"+id+" input:checked")]
+ .map(e=>e.value).join("|");
+}
+
+// MOSTRAR/ESCONDER ALTURA DO GASTRÓPODE
+function verificarAlturaGastro(){
+ let selecionados = getValues("compartimento");
+
+ if(selecionados.includes("Tronco") || selecionados.includes("Raiz")){
+   document.getElementById("alturaGastroBox").classList.remove("hidden");
+ } else {
+   document.getElementById("alturaGastroBox").classList.add("hidden");
+   document.getElementById("alturaGastro").value = "";
+ }
+}
+
+function salvar(){
+
+ let dados = {
+  arvores: getValues("arvores"),
+  gastropodes: getValues("gastro"),
+  compartimento: getValues("compartimento"),
+  tamanho: document.getElementById("tamanho").value,
+  quantidade: document.getElementById("quantidade").value,
+  salinidade: document.getElementById("salinidade").value,
+  cap: document.getElementById("cap").value,
+  altura: document.getElementById("altura").value,
+  altura_gastro: document.getElementById("alturaGastro").value,
+  lat,
+  lon,
+  data: new Date().toISOString()
+ };
+
+ let banco = JSON.parse(localStorage.getItem("dados")||"[]");
+ banco.push(dados);
+ localStorage.setItem("dados", JSON.stringify(banco));
+
+ alert("Salvo!");
+}
+
+function baixar(){
+ let banco = JSON.parse(localStorage.getItem("dados")||"[]");
+
+ let csv = "arvores,gastropodes,compartimento,tamanho,quantidade,salinidade,cap,altura,altura_gastro,lat,lon,data\n";
+
+ banco.forEach(d=>{
+  csv += `${d.arvores},${d.gastropodes},${d.compartimento},${d.tamanho},${d.quantidade},${d.salinidade},${d.cap},${d.altura},${d.altura_gastro},${d.lat},${d.lon},${d.data}\n`;
+ });
+
+ let blob = new Blob([csv], {type:"text/csv"});
+ let a = document.createElement("a");
+ a.href = URL.createObjectURL(blob);
+ a.download = "dados_gastropodes.csv";
+ a.click();
+}
+
+// offline
+if ("serviceWorker" in navigator) {
+ navigator.serviceWorker.register("service-worker.js");
+}
+</script>
+
+</body>
+</html>
